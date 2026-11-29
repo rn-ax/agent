@@ -1,6 +1,6 @@
 ---
 name: homebox
-description: Use whenever the user asks about their home inventory — what they own, specs/manuals/warranty for an item, adding or updating an item, or anything about "homebox" explicitly. This is the accumulating knowledge base for how this user's Homebox instance is set up and how to talk to its API, so read it before assuming access method, API shape, or inventory conventions from scratch.
+description: Use whenever the user asks about their home inventory — what they own, specs/manuals/warranty for an item, adding or updating an item — or about their DIY parts: which components, microcontrollers or tools they already have for a project, what to suggest or buy for a build, recording parts they bought or ordered, or anything about "homebox" explicitly. This is the accumulating knowledge base for how this user's Homebox instance is set up (the household inventory and the separate DIY parts inventory) and how to talk to its API, so read it before assuming access method, API shape, or inventory conventions from scratch.
 ---
 
 # Homebox
@@ -15,7 +15,7 @@ Runs as the `homebox` app from TrueNAS's `community` catalog train. The browser 
 
 API credentials live in the "Homebox" item in the "Agent" 1Password vault: `password` = the household API token (the DIY section holds the DIY inventory's `api token` and web login), the **website** URL = base URL. The URL sits in the item's `urls` array rather than `fields`, so it needs `item get --format json | jq -r '.urls[0].href'`.
 
-Use `hb-api --inventory household|diy <method> <path> [curl-args...]` (this skill's own directory) for an authenticated call. The inventory is always named: the household inventory is this skill's subject, and the DIY parts inventory (see the `diy-parts` skill) is a separate Homebox user with its own collection and token, so a call reaches only the collection of the inventory it names. `<path>` is relative to `<base_url>/api/v1`, e.g. `hb-api --inventory household GET '/entities?q=mac&pageSize=5'`. Like `wm-api`, it goes through `~/tasks/op-service-account`, so it needs that machine's `op-service-account-agent` Keychain entry set up first. Multipart uploads (`-F`) work: the wrapper only sets a JSON content type when no `-F` is passed. `hb-set` and `hb-needs-info` act on the household inventory only.
+Use `hb-api --inventory household|diy <method> <path> [curl-args...]` (this skill's own directory) for an authenticated call. The inventory is always named: the household inventory is this skill's subject, and the DIY parts inventory (see "DIY parts inventory" below) is a separate Homebox user with its own collection and token, so a call reaches only the collection of the inventory it names. `<path>` is relative to `<base_url>/api/v1`, e.g. `hb-api --inventory household GET '/entities?q=mac&pageSize=5'`. Like `wm-api`, it goes through `~/tasks/op-service-account`, so it needs that machine's `op-service-account-agent` Keychain entry set up first. Multipart uploads (`-F`) work: the wrapper only sets a JSON content type when no `-F` is passed. `hb-set` and `hb-needs-info` act on the household inventory only.
 
 ## API shape (v0.26)
 
@@ -193,6 +193,58 @@ Every product added after the initial mass migration gets a complete record in t
 - Phone photos in HEIC are converted before upload with `sips -s format jpeg -Z 1600 in.HEIC --out out.jpg`, which keeps them small and viewable in Homebox.
 - A custom field's text value holds at most 500 characters; a longer value makes `PUT /entities/{id}` answer `500 Unknown Error`. Long procedures are split over several fields (for example `Setup` and `Rebuild And Recovery`).
 - `PUT /entities/{id}` applies its field list as it goes: a field with an `id` is updated, a field without one is created, and a field left out of the list is deleted. A request that fails partway keeps the changes made before the failure (duplicate field names are the visible sign), so after any error `GET` the entity and tidy it by sending the list again. The update body needs only the `EntityUpdate` keys (`name`, `description`, `notes`, `manufacturer`, `modelNumber`, purchase fields, `quantity`, `parentId`, `tagIds`, `fields`), with each existing field reduced to `id`, `name`, `type`, `textValue`.
+
+## DIY parts inventory
+
+The user's DIY parts (microcontrollers and dev boards, sensors, LEDs, transistors, resistors, connectors, small tools) live in a second inventory on this same Homebox, so a DIY or electronics session has no need for the household conventions above. Before suggesting a part for a build, look here, and prefer what the user already has. The experiments these parts serve are in the `rn-diy` repository.
+
+### Separation
+
+The DIY inventory is a second Homebox user with its own collection, "DIY parts", on the same Homebox app as the household inventory. A call reaches the collection of the inventory it names, so every call is `hb-api --inventory diy <method> <path>`. A part belongs in exactly one inventory: the household inventory excludes bare components, batteries and cables, and the DIY inventory holds them. The two never share tags, locations or items, and no script reads one on behalf of the other.
+
+Credentials: the DIY section of the "Homebox" item in the "Agent" 1Password vault holds the DIY user's login `password` and its `api token`.
+
+### What is recorded
+
+An item in the inventory means the user has the part, so no quantities are kept. A kit is recorded as the individual parts in it, each its own item, because one value can run out while the rest of the kit remains. When a part runs out the item is archived (`archived: true`), which hides it from default searches and keeps its record; a part that is bought again is un-archived. The inventory has no locations and no rooms.
+
+### Categories
+
+Categories are nested tags, and each item carries exactly one leaf tag. Filtering by a top-level tag returns the items under all of its leaves (`GET /entities?tags=<tag id>`).
+
+| Category | Leaf tags |
+|---|---|
+| Semiconductors | Transistors, Diodes, MOSFETs, Voltage Regulators |
+| Passives | Resistors, Electrolytic Capacitors, Ceramic Capacitors, Potentiometers |
+| Optoelectronics | LEDs, IR Emitters, IR Receivers |
+| Microcontrollers | ESP32 Boards |
+| Power | Buck Converters, USB-C Power Delivery, Battery Holders |
+| Connectors | DC Jacks and Plugs, Wire Connectors, USB-C Parts, Battery Snaps |
+| Switches | Tactile Switches, Limit Switches, Touch Sensors |
+| Modules | Level Shifters, Displays, Sensor Kits |
+| Motors | Stepper Motors, Servos |
+| Lighting | Lamps |
+| Household Tools | Soldering, Bench Equipment, 3D Printing, Hand and Power Tools |
+
+A part that fits no leaf gets a new leaf under the closest category, or a new category when none fits. Status tags are `Ordered` and `Needs Info`.
+
+### Recording a part
+
+Follow the two-call create from "Adding an item" (`POST /entities`, then `PUT /entities/{id}` with the full body), with these conventions:
+
+- **Names** state the part and its distinguishing value: `2N2222A transistor`, `Resistor 4.7 kΩ 1/4 W 1%`, `Electrolytic capacitor 100 µF 16 V`.
+- **Custom fields** carry specs with their units: `Value`, `Voltage`, `Package`, `Source Kit` (the kit or bag the part came in). Check `GET /entities/fields` before inventing a name. The 500-character field limit applies.
+- **An ordered part** is created at once with the `Ordered` tag and an `Expected Delivery` field, and both are removed when it arrives.
+- **An unconfirmed fact** (a value read from a photo that may be wrong, a missing detail) is recorded with the `Needs Info` tag and a `Missing Info` field saying what to check.
+- **Datasheets** are attached as `attachment`, or linked in a `Datasheet` field when the PDF is large or unstable.
+
+### Household tools
+
+The tools the user uses for DIY work (soldering iron, bench power supply, multimeter, 3D printer, drill, glue gun) are recorded in the household inventory. The DIY inventory holds a link-only stub for each under the `Household Tools` category, named like the household item, with a `Household Item` field linking to it, so a DIY search finds the tool. Specs are read from the household inventory with `hb-api --inventory household GET ...` and never copied into the stub. A new tool that matters for DIY work gets a stub the same way. Writes go to the inventory named in the call and never cross over.
+
+### Suggesting parts
+
+Search the collection with `hb-api --inventory diy GET '/entities?q=<term>'` or by category tag, state what is on hand and what a build still needs, and name the exact part to buy for the gap. Never claim the user lacks a part before searching, and check the household tools before suggesting a tool purchase. A photodiode in the inventory is not a demodulating IR receiver, so a build that decodes remote controls needs a TSOP-type receiver.
 
 ## TrueNAS deployment
 
