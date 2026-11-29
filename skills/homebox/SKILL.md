@@ -17,6 +17,10 @@ API credentials live in the "Homebox" item in the "Agent" 1Password vault: `pass
 
 Use `hb-api --inventory household|diy <method> <path> [curl-args...]` (this skill's own directory) for an authenticated call. The inventory is always named: the household inventory is this skill's subject, and the DIY parts inventory (see "DIY parts inventory" below) is a separate Homebox user with its own collection and token, so a call reaches only the collection of the inventory it names. `<path>` is relative to `<base_url>/api/v1`, e.g. `hb-api --inventory household GET '/entities?q=mac&pageSize=5'`. Like `wm-api`, it goes through `~/tasks/op-service-account`, so it needs that machine's `op-service-account-agent` Keychain entry set up first. Multipart uploads (`-F`) work: the wrapper only sets a JSON content type when no `-F` is passed. `hb-set` and `hb-needs-info` act on the household inventory only.
 
+## Looking up and linking devices
+
+Any task about a physical device in the house starts with a household lookup, `hb-api --inventory household GET '/entities?q=<term>'`, before web searches or questions to the user. Every mention of a device in a reply or in a skill is a markdown link to its entry, `[Raspberry Pi 5 (8 GB)](https://home.rn.ax/item/<entity id>)`; the entity id comes from the lookup, and the asset id (`#000-041`) may follow the link as the short reference.
+
 ## API shape (v0.26)
 
 The live OpenAPI spec is at `<base_url>/swagger/doc.json` (UI at `/swagger/index.html`); read it rather than guessing routes.
