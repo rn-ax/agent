@@ -1,6 +1,6 @@
 # Homebox: household inventory
 
-The user's home inventory: everything they own (loosely defined), with exact specs, links to relevant pages and PDF manuals, searchable by an agent. The instance, the `hb-api` wrapper and the API quirks are in `SKILL.md`; every call here is `hb-api --inventory household ...`.
+The user's household inventory: everything they own (loosely defined), with exact specs, links to relevant pages and PDF manuals, searchable by an agent. The instance, the `hb-api` wrapper and the API quirks are in `SKILL.md`; every call here is `hb-api --inventory household ...`.
 
 ## Looking up and linking devices
 

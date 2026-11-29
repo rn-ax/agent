@@ -5,7 +5,7 @@ description: Use whenever the user asks about anything in their Homebox, which h
 
 # Homebox
 
-The user's home inventory: everything they own (loosely defined), with exact specs, links to relevant pages, and PDF manuals, searchable by an agent.
+Two inventories of the user's things, searchable by an agent: the household inventory (everything they own around the house, loosely defined, with exact specs, links to relevant pages and PDF manuals) and the DIY parts inventory (the components for hands-on projects).
 
 **Related systems**: Homebox runs as an app on TrueNAS — see the `truenas` skill for the install playbook and "TrueNAS deployment" below for this app's install notes; `home` has the topology map.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Authenticated Homebox REST API wrapper. Each inventory is a separate Homebox user with its own
 # collection and API token, so the call names the inventory it acts on and nothing is inferred:
-#   household  the home inventory: the "Homebox" item in the "Agent" 1Password vault, `password` field
+#   household  the household inventory: the "Homebox" item in the "Agent" 1Password vault, `password` field
 #   diy        the DIY parts inventory: the same item's DIY section, `api token` field
 # Both use the item's base URL (the first `urls` entry); see the `rn-config` skill for the item
 # conventions this follows.
