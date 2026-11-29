@@ -1,6 +1,6 @@
 # Homebox inventory: remaining work
 
-Work still open on the home inventory, grouped by theme. Rules for how items are chosen and recorded live in `SKILL.md`; this file lists what is left to do.
+Work still open on the household inventory, grouped by theme. Rules for how items are chosen and recorded live in `SKILL.md`; this file lists what is left to do.
 
 ## Paperless
 

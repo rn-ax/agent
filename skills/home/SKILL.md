@@ -15,7 +15,7 @@ This is the index for everything running across this user's home infrastructure.
 | Synology SRM router | Actual WiFi/VLANs, behind the Inteno | `192.168.0.1` | `home-network` |
 | TrueNAS | Main server — hosts most of the apps below via Docker | `truenas.lan` / `192.168.1.142` | `truenas` |
 | Windmill | Automation/agent layer (scripts, flows, AI copilot) | app on TrueNAS, `windmill.rn.ax` (public, Access-gated) / `truenas.lan:30155` (LAN, for API) | `windmill` |
-| Homebox | Home inventory — specs, links, PDF manuals, warranty for everything owned | app on TrueNAS, `https://home.rn.ax` (Cloudflare Access), LAN `truenas.lan:30149` | `homebox` |
+| Homebox | Household and DIY parts inventories — specs, links, PDF manuals, warranty for everything owned, and the parts for hands-on projects | app on TrueNAS, `https://home.rn.ax` (Cloudflare Access), LAN `truenas.lan:30149` | `homebox` |
 | Beszel | Monitoring: host and per-container CPU/memory/disk/network history for TrueNAS and both Contabo boxes | hub app on TrueNAS, `truenas.lan:30333` (LAN only); agents on TrueNAS and both Contabo boxes | `beszel` |
 | Pushover | The user's main phone-notification channel (Uptime Kuma and Healthchecks.io alert through it); `pushover-send` wrapper | hosted, pushover.net | `pushover` |
 | Homepage | Landing page: a launcher of links to every app on TrueNAS, its config delivered from a repo | app on TrueNAS, `http://truenas.machine.rn.ax:30054` (LAN only); repo `rn-ax/homepage` | `homepage` |
@@ -33,7 +33,7 @@ This is the index for everything running across this user's home infrastructure.
 
 ## Devices and hardware live in Homebox
 
-Every device in the house — smart-home gear, servers, network equipment, peripherals, appliances — is recorded in Homebox (see the `homebox` skill), with exact model numbers, specs, connectivity and manuals. Any task that involves a physical device starts with a Homebox lookup (`hb-api GET '/entities?q=<term>'`), before web searches or questions to the user. Typical payoffs: which radios and ports a device has, what hardware a host carries (a Zigbee dongle on the Home Assistant Pi, say), and whether the user already owns something that solves the problem. Every mention of a device in a reply or in a skill is a markdown link to its Homebox entry, `[Raspberry Pi 5 (8 GB)](https://home.rn.ax/item/<entity id>)`; the entity id comes from the lookup, and the asset id (`#000-041`) may follow the link as the short reference. The map above lists the software systems; Homebox is the source for the hardware under and around them.
+Every device in the house — smart-home gear, servers, network equipment, peripherals, appliances — is recorded in Homebox, with exact model numbers, specs, connectivity and manuals. Any task that involves a physical device starts with a Homebox lookup, before web searches or questions to the user; the `homebox` skill says how to look up and how to link a device. Typical payoffs: which radios and ports a device has, what hardware a host carries (a Zigbee dongle on the Home Assistant Pi, say), and whether the user already owns something that solves the problem. Every mention of a device in a reply or in a skill links to its Homebox entry. The map above lists the software systems; Homebox is the source for the hardware under and around them.
 
 ## Conventions for app skills and API wrappers
 
